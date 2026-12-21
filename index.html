@@ -520,7 +520,7 @@ function draw(list){
     const old=week==='all'&&s.week!==lat;
     h+=`<circle tabindex="0" role="button" aria-label="${esc(s.title)}" data-id="${esc(s.id)}" class="nd ${s.domain} s${s.strength||1}${s.author==='me'?' me':''}${s.tone==='good'?' good':''}${s.id===sel?' sel':''}${dim?' dim':''}${old&&!dim?' old':''}" cx="${x}" cy="${y}" r="${r}"/>`}
   $('radar').innerHTML=h;
-  const show=list.filter(s=>s.id===sel||s.id===hov||(!sel&&!hi&&innerWidth>600&&(s.strength||1)>=3)||(hi&&hi.has(s.id))||(near&&near.has(s.id)));
+  const show=list.filter(s=>s.id===sel||s.id===hov||(hi&&hi.has(s.id))||(near&&near.has(s.id)));
   {const bw=$('mapbox').clientWidth||600,sc=bw/1120,placed=[];show.sort((a,b)=>(b.id===sel||b.id===hov)-(a.id===sel||a.id===hov)||(b.strength||1)-(a.strength||1));
    const keep=[];for(const s of show){const [x,y]=pos[s.id];const px=(x+110)*sc,py=y*sc;const w=Math.min(150,String(s.short||s.title).length*8)+14,hh=34;const left=x>C+(innerWidth>600?150:60);const r={x0:left?px-w-10:px+10,x1:left?px-10:px+w+10,y0:py-hh/2,y1:py+hh/2};
      if(s.id!==sel&&s.id!==hov&&placed.some(q=>r.x0<q.x1&&r.x1>q.x0&&r.y0<q.y1&&r.y1>q.y0))continue;placed.push(r);keep.push(s)}show.length=0;show.push(...keep)}
