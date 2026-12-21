@@ -587,7 +587,7 @@ function render(){
   const list=visible();
   draw(list);detail();table(list);reading();outlook();uwild();dataSec();hero();watchSec();flowFrame();
   const rcount=(readings.find(r=>r.id===$('reading').dataset.rid)?.patterns||[]).length;
-  if(gotData)$('lede').textContent=`${wkLabel(week)}: ${list.length} signals${rcount?`, ${rcount} patterns`:''}. From your doorstep to the world, read through a care lens.`;
+  if(gotData)$('lede').textContent=`${wkLabel(week)}: ${list.length} signals${rcount?`, ${rcount} patterns`:''}.`;
   $('status').textContent=gotData&&!signals.length?'No signals yet. The first weekly scan will fill this, or add one yourself.':'';
 }
 
