@@ -215,9 +215,9 @@ button.pri{background:var(--acc);border-color:var(--acc);color:light-dark(#fff,#
 .sm{font-size:13px;color:var(--mute)}
 </style>
 <div class="wb" id="wildbox">
-<h3 class="sec">Your wildcards</h3>
-<p class="sm">Note an event you think could happen and what would make it more likely. Your wildcards stay in this browser only.</p>
-<form class="wform" id="wform">
+<h3 class="sec">WhenWhen wildcards</h3>
+<p class="sm">Unlikely events that would matter a lot if they happened. Each one is rated for how likely it is within six months, and the rating is checked again every week.</p>
+<form class="wform" id="wform" hidden style="display:none">
 <label class="f" style="margin:0">Wildcard <input id="w-title" maxlength="140" required placeholder="e.g. Rolling blackouts in northern Europe"></label>
 <label class="f" style="margin:0">Why you think it could happen (optional) <textarea id="w-note" maxlength="800"></textarea></label>
 <button class="pri" id="w-save">Add wildcard</button>
@@ -636,7 +636,7 @@ function uwild(){
   el.innerHTML=ws.map(w=>{const a=w.assessment||{};const n=LK.indexOf(String(a.likelihood||'').toLowerCase())+1;
     return `<div class="uwc" data-w="${esc(w.id)}"><h4>${esc(w.title)}</h4>${w.note?`<p class="nt">${esc(w.note)}</p>`:''}
 ${w.status==='assessing'||w.status==='new'?'<p class="sm">Saved in this browser.</p>':w.status==='error'?'<p class="sm">The assessment failed. Try again.</p>':a.text?`<div class="lkl">${[1,2,3,4].map(i=>`<i class="${i<=n?'on':''}"></i>`).join('')} ${esc(a.likelihood||'')}${a.chance?' · roughly '+esc(a.chance):''} by ${esc(a.horizon||'')}</div><p>${esc(a.text)}</p>${a.impact?`<p><b>If it happens:</b> ${esc(a.impact)}</p>`:''}${a.care?`<p class="c">${esc(a.care)}</p>`:''}${(a.signs||[]).length?`<span class="sm"><b>Early signs it is getting closer</b></span><ul>${a.signs.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}${(a.sources||[]).filter(x=>okUrl(x.url)).length?`<span class="sm">Sources: ${a.sources.filter(x=>okUrl(x.url)).map(x=>`<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title||x.url)}</a>`).join(' · ')}</span>`:''}<p class="sm">Assessed ${esc(w.assessedAt||'')}${w.assessedBy==='scan'?' by the weekly scan':''}</p>`:''}
-<div class="row">${sample?'<button data-act="re">Reassess</button>':''}<button data-act="del" class="danger">${w.id===dtDel?'Tap again to delete':'Delete'}</button></div></div>`}).join('')||'<p class="sm">No wildcards of your own yet.</p>';
+${canEdit?`<p class="sm">${isMine(w.id)?'Only in this browser':'Published to the WhenWhen website'}</p>`:''}${(isMine(w.id)||canEdit)?`<div class="row">${sample?'<button data-act="re">Reassess</button>':''}<button data-act="del" class="danger">${w.id===dtDel?'Tap again to delete':'Delete'}</button></div>`:''}</div>`}).join('')||'<p class="sm">No wildcards published yet.</p>';
 }
 async function assess(id){
   const w=wilds.find(x=>x.id===id)||{};if(!sample)return;
@@ -653,7 +653,7 @@ SIGNALS: ${JSON.stringify(pool)}`;
   }catch(err){try{await ST('wildcards/'+id).update({status:'error'})}catch(e){}}
 }
 $('wform').addEventListener('submit',async e=>{e.preventDefault();const t=$('w-title').value.trim();if(!t)return;
-  const id='my-w-'+Date.now().toString(36);$('w-save').disabled=true;
+  const id=(canEdit?'ww-':'my-w-')+Date.now().toString(36);$('w-save').disabled=true;
   try{await ST('wildcards/'+id).set({title:t,note:$('w-note').value.trim(),author:'me',created:Date.now(),date:today(),status:'new'});$('wform').reset();assess(id)}catch(err){}
   $('w-save').disabled=false});
 $('uwild').addEventListener('click',async e=>{const b=e.target.closest('button[data-act]');if(!b)return;const id=b.closest('[data-w]').dataset.w;
@@ -742,15 +742,15 @@ $('wadd').addEventListener('submit',async e=>{e.preventDefault();if(!db){$('ws-m
 /* private per-browser layer: the reader's own signals, wildcards, readings, outlooks */
 const LS='whenwhen.mine.v1';let mine={signals:[],readings:[],outlooks:[],wildcards:[]},lsOK=true;
 try{const r=localStorage.getItem(LS);if(r){const o=JSON.parse(r);for(const k in mine)if(Array.isArray(o[k]))mine[k]=o[k]}}catch(e){lsOK=false}
-const shared={signals:[],readings:[],outlooks:[]};
-function combine(){signals=[...shared.signals,...mine.signals];readings=[...shared.readings,...mine.readings];outlooks=[...shared.outlooks,...mine.outlooks];wilds=mine.wildcards.slice()}
+const shared={signals:[],readings:[],outlooks:[],wildcards:[]};
+function combine(){signals=[...shared.signals,...mine.signals];readings=[...shared.readings,...mine.readings];outlooks=[...shared.outlooks,...mine.outlooks];wilds=(shared.wildcards||[]).slice()}
 function saveMine(){try{localStorage.setItem(LS,JSON.stringify(mine))}catch(e){lsOK=false}combine();render()}
 const local={doc:p=>{const [c,id]=p.split('/');const arr=()=>mine[c]||(mine[c]=[]);return {
   set:async d=>{const a=arr();const i=a.findIndex(x=>x.id===id);const v={...d,id};if(i<0)a.push(v);else a[i]=v;saveMine()},
   update:async d=>{const a=arr();const i=a.findIndex(x=>x.id===id);if(i<0)throw new Error('Not found');a[i]={...a[i],...d};saveMine()},
   delete:async()=>{mine[c]=arr().filter(x=>x.id!==id);saveMine()}}}};
 const isMine=id=>/^my-/.test(String(id||''));
-const ST=p=>(/^[a-z]+\/my-/.test(p)||p.startsWith('wildcards/'))?local.doc(p):(false?null:{set:async()=>{throw new Error('Sign in to claude.ai')},update:async()=>{throw new Error('Sign in to claude.ai')},delete:async()=>{throw new Error('Sign in to claude.ai')}});
+const ST=p=>(/^[a-z]+\/my-/.test(p))?local.doc(p):(false?null:{set:async()=>{throw new Error('Sign in to claude.ai')},update:async()=>{throw new Error('Sign in to claude.ai')},delete:async()=>{throw new Error('Sign in to claude.ai')}});
 /* six-month flow: animated lines */
 let flowO=null,fScen='base',fSel=null,fCur=null,fAnim=0,fLoop=0,fRO=null,fKey='';
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -871,7 +871,7 @@ Return JSON only: {"links":["ids of 1-5 existing signals it genuinely connects t
 const t=setTimeout(()=>{if(!gotData)$('status').textContent='Still loading this week\'s signals…'},8000);
 (async()=>{
   try{const r=await fetch('data.json?v='+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error(r.status);const d=await r.json();
-    clearTimeout(t);gotData=true;shared.signals=d.signals||[];shared.readings=d.readings||[];shared.outlooks=d.outlooks||[];watch=d.watchlist||[];
+    clearTimeout(t);gotData=true;shared.signals=d.signals||[];shared.readings=d.readings||[];shared.outlooks=d.outlooks||[];shared.wildcards=d.wildcards||[];watch=d.watchlist||[];
     if(d.updated)$('updated').textContent='Updated '+d.updated;combine();render()}
   catch(err){clearTimeout(t);$('status').textContent='This week\'s signals could not be loaded. Please try again in a moment.';render()}
 })();
