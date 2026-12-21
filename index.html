@@ -448,6 +448,7 @@ th{border-bottom:1px solid var(--ink)!important}
 #radar .nd.good{fill:#f5a9c8!important;stroke:var(--paper)!important;stroke-width:3!important;stroke-dasharray:none!important}#radar .nd.good.sel{stroke:var(--ink)!important}
 .gtag{color:#c0306f!important;font-weight:700}.lab .gp,.gp{color:#c0306f;font-weight:800}
 .dom.goodf[aria-pressed=true]{border-color:#c0306f!important;color:#c0306f!important;background:color-mix(in srgb,#c0306f 10%,transparent)!important}
+#radar .rl{paint-order:stroke;stroke:var(--paper,var(--bg));stroke-width:5px;stroke-linejoin:round;letter-spacing:.06em}
 </style>
 <script>
 {
@@ -507,7 +508,7 @@ function draw(list){
     h+=`<text class="dl ${d}" x="${lx}" y="${ly+7}" text-anchor="${anc}">${D[d]}</text>`});
   R.forEach(([,r])=>h+=`<circle class="ring" cx="${C}" cy="${C}" r="${r}"/>`);
   DK.forEach(d=>{const [x,y]=pt(ang(d,0),372);h+=`<line class="spoke" x1="${C}" y1="${C}" x2="${x}" y2="${y}"/>`});
-  SK.forEach((k,i)=>{const r=R[i][1]-12;h+=`<text class="rl" x="${C+8}" y="${C-r+4}" transform="rotate(-36 ${C} ${C})">${esc(S[k])}</text>`});
+  SK.forEach((k,i)=>{h+=`<text class="rl" x="${C}" y="${C-R[i][1]+24}" text-anchor="middle">${esc(S[k])}</text>`});
   const near=sel?new Set([sel,...linksOf(byId(sel)||{id:''})]):null;
   const seen=new Set();
   for(const s of list)for(const l of linksOf(s)){if(!pos[l])continue;const key=[s.id,l].sort().join('|');if(seen.has(key))continue;seen.add(key);
