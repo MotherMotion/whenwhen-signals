@@ -600,8 +600,9 @@ function render(){
 const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const fmtD=s=>{const m=/^(\d{4})-(\d{2})(?:-(\d{2}))?/.exec(s||'');return m?(m[3]?(+m[3])+' ':'')+MON[+m[2]-1]:esc(s)};
 const dLab=m=>{const n=m.dateNote||'',mo=/^\d{4}-(\d{2})/.exec(m.date||'');if(!n)return fmtD(m.date);if(n==='by')return 'By '+fmtD(m.date);if(/[a-z]/i.test(n))return esc(n);return esc(n)+(mo?' '+MON[+mo[1]-1]:'')};
+const pickO=()=>{const all=outlooks.slice().sort((a,b)=>(b.created||0)-(a.created||0));if(week&&week!=='all'){const m=all.find(o=>o.week&&o.week<=week);if(m)return m}return all[0]};
 function outlook(){
-  const o=outlooks.slice().sort((a,b)=>(b.created||0)-(a.created||0))[0];
+  const o=pickO();
   const el=$('outlook');
   if(!o){el.innerHTML=`<p class="kick">Six months out</p><h2>No outlook yet</h2>${sample?'<p class="sum">Press <b>Update the outlook</b> to have Claude project these signals forward to June.</p><button id="outBtn">Update the outlook</button>':''}`;return}
   el.dataset.oid=o.id;flowO=o;
@@ -611,7 +612,7 @@ function outlook(){
   const conf=c=>{const n={low:1,medium:2,high:3}[c]||1;return `<div class="conf">${[1,2,3].map(i=>`<i class="${i<=n?'on':''}"></i>`).join('')} ${esc(c||'low')} confidence</div>`};
   const chips=ids=>{ids=(ids||[]).filter(byId);return ids.length?`<button class="chip" data-hl="${esc(ids.join(','))}">Show ${ids.length} signals on map</button>`:''};
   const ul=a=>(a||[]).length?`<ul>${a.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'';
-  el.innerHTML=`<div class="ohead"><div><p class="kick">Six months out · ${esc(o.horizon||'')}</p><h2>${esc(o.headline)}</h2></div>${sample?'<button id="outBtn">Update the outlook</button>':''}</div>
+  el.innerHTML=`<div class="ohead"><div><p class="kick">Six months out · ${esc(o.horizon||'')}${o.week&&o!==outlooks.slice().sort((a,b)=>(b.created||0)-(a.created||0))[0]?' · as seen in '+esc(wkLabel(o.week)):''}</p><h2>${esc(o.headline)}</h2></div>${sample?'<button id="outBtn">Update the outlook</button>':''}</div>
 <p class="sum">${esc(o.summary)}</p>
 <p class="how">How to read this: signals are what is happening now; trajectories are where they are heading; scenarios are three different ways the next six months could add up; the “watch for” lists are early signs that tell you which scenario you are in. This is an assessment, not a prediction, and it is redone as new signals arrive.</p>
 <div class="flow" id="flow"></div>
