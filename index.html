@@ -450,6 +450,7 @@ th{border-bottom:1px solid var(--ink)!important}
 .dom.goodf[aria-pressed=true]{border-color:#c0306f!important;color:#c0306f!important;background:color-mix(in srgb,#c0306f 10%,transparent)!important}
 #radar .rl{paint-order:stroke;stroke:var(--paper,var(--bg));stroke-width:5px;stroke-linejoin:round;letter-spacing:.06em}
 .btn.sugg{display:inline-flex;align-items:center;padding:8px 14px;border:1px solid var(--red);color:var(--red)!important;text-decoration:none;font-family:"IBM Plex Mono",monospace;text-transform:uppercase;font-size:13px;letter-spacing:.04em}.btn.sugg:hover{background:var(--red);color:var(--paper)!important}
+.fwrap{position:relative}#flowsvg .mshit{fill:transparent;cursor:pointer}.mtip{position:absolute;transform:translateY(-100%);background:var(--paper,var(--bg));border:1px solid var(--red);color:var(--ink);padding:6px 9px;font-size:13px;line-height:1.35;max-width:260px;pointer-events:none;z-index:5}.mtip b{display:block;color:var(--red);font:500 11px "IBM Plex Mono",monospace;text-transform:uppercase;letter-spacing:.05em}
 </style>
 <script>
 {
@@ -779,10 +780,13 @@ function flowFrame(){
   if(el.dataset.k!==key){
     el.dataset.k=key;fCur=null;
     el.innerHTML=`<div class="fhead"><h3>How the pressures move</h3><div class="ftabs" role="group" aria-label="Scenario">${[['base','Most likely'],['harder','Harder'],['better','Better']].map(([k,l])=>`<button data-sc="${k}" class="${k==='harder'?'h':''}" aria-pressed="${k===fScen}">${l}</button>`).join('')}</div></div>
-<svg id="flowsvg" role="img" aria-label="Lines showing how each trajectory's pressure changes month by month to the horizon"></svg>
+<div class="fwrap"><svg id="flowsvg" role="img" aria-label="Lines showing how each trajectory's pressure changes month by month to the horizon"></svg><div class="mtip" id="mtip" hidden></div></div>
 <div class="fcap" id="fcap"></div>
-<p class="fnote">Height = how much pressure each trend puts on everyday life and work, as assessed in this outlook. It is a judgement, not measured data. Where lines cross, one issue overtakes another. Dashed = low confidence. Red lines = dates on the calendar, listed in full below.</p>`;
+<p class="fnote">Height = how much pressure each trend puts on everyday life and work, as assessed in this outlook. It is a judgement, not measured data. Where lines cross, one issue overtakes another. Dashed = low confidence. Red dots = dates on the calendar: point at one to see what it is, or see the full list below.</p>`;
     fRO&&fRO.disconnect();fRO=new ResizeObserver(()=>flowDraw(1));fRO.observe($('flowsvg'));
+    {const sv=$('flowsvg'),tip=$('mtip');const show=c=>{const m=(flowO.milestones||[])[+c.dataset.mi];if(!m)return;tip.innerHTML=`<b>${esc(dLab(m))}</b>${esc(m.label)}`;tip.hidden=false;const wr=tip.parentNode.getBoundingClientRect(),cr=c.getBoundingClientRect(),W=wr.width,x=cr.left+cr.width/2-wr.left,y=cr.top-wr.top;tip.style.top=(y-4)+'px';const w=tip.offsetWidth;tip.style.left=Math.max(0,Math.min(W-w,x-w/2))+'px'};
+     sv.addEventListener('pointerover',e=>{const c=e.target.closest('.mshit');if(c)show(c)});sv.addEventListener('pointerout',e=>{if(e.target.closest('.mshit'))tip.hidden=true});
+     sv.addEventListener('click',e=>{const c=e.target.closest('.mshit');if(c){e.stopPropagation();show(c)}})}
   }
   flowAnimate(ts);
 }
@@ -819,7 +823,7 @@ function flowDraw(full){
     labs.push({i,idx,y:pts[n-1][1],t,on,dim})});
   if(g.lab){labs.sort((a,b)=>a.y-b.y);for(let k=1;k<labs.length;k++)if(labs[k].y-labs[k-1].y<17)labs[k].y=labs[k-1].y+17;
     labs.forEach(l=>{s+=`<text class="ll${l.on?' on':''}${l.dim?' dim':''}" x="${g.x1+10}" y="${l.y+4}" data-fl="${l.idx}" style="cursor:pointer">${esc(String(l.t.title).slice(0,34))}</text>`})}
-  let lx=-99;msd.sort((a,b)=>a.x-b.x).forEach(d=>{s+=`<circle class="msd" cx="${d.x}" cy="${g.y1}" r="5"/>`;if(g.lab){const tx=Math.max(d.x-4,lx+15);lx=tx;s+=`<text class="msl" transform="translate(${tx} ${g.y1-12}) rotate(-90)">${esc(String(d.m.label).slice(0,46))}</text>`}});
+  msd.forEach(d=>{s+=`<circle class="msd" cx="${d.x}" cy="${g.y1}" r="5"/><circle class="mshit" data-mi="${d.i}" cx="${d.x}" cy="${g.y1}" r="11"><title>${esc(dLab(d.m)+': '+d.m.label)}</title></circle>`});
   s+='<g id="fdots"></g>';
   g.svg.innerHTML=s;
   const mo=fMs!=null?(flowO.milestones||[])[fMs]:null;
