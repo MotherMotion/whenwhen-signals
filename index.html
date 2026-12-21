@@ -536,11 +536,11 @@ function select(id){sel=id;hi=null;delArm=false;const s=byId(id);if(s&&week!=='a
 function detail(){
   const s=sel&&byId(sel);
   if(!s){$('detail').innerHTML=`<h2>How to read it</h2><ul class="help">
-<li>Each dot is a signal. Its slice is the domain, its ring is how close it is: France and the Nordics in the middle, then the rest of Europe, Europe's neighbourhood (Russia and Ukraine, the Middle East, North Africa) and the world at the edge.</li>
-<li>Bigger dots are stronger signals; red dots are the strongest. Lines show how signals connect.</li>
-<li>Red rings are signals you added yourself. They are saved only in this browser, and nobody else can see them.</li>
-<li>Open a dot for the care lens: who carries the cost, who does the caring, and what it means for organisations and households.</li>
-<li>Every Monday a fresh scan lands here, with a new reading of the patterns and an updated six-month outlook.</li></ul>`;return}
+<li>Each dot is a signal. Its slice shows the domain, and its ring shows how close it is: France and the Nordics in the middle, then the rest of Europe, Europe's neighbourhood (Russia and Ukraine, the Middle East, North Africa) and the world at the edge.</li>
+<li>Bigger dots are stronger signals, and red dots are the strongest. Pink dots are good news. Lines show how signals connect.</li>
+<li>Open a dot for the care lens: who carries the cost, who does the caring, and what it means for your organisation and your household. Sources are listed under each signal.</li>
+<li>Add your own signals with <b>Add a signal</b>. They appear with a red ring and are saved only in your browser, so nobody else can see them.</li>
+<li>A fresh scan lands every Monday, researched with Claude and curated by WhenWhen.</li></ul>`;return}
   const L=linksOf(s);
   $('detail').innerHTML=`<div class="meta"><span class="${esc(s.domain)}"><b>${esc(D[s.domain]||s.domain)}</b></span>${s.tone==='good'?'<span class="gtag">+ Good news</span>':''}<span>${esc(S[s.scale]||s.scale)}</span><span>${esc(wkLabel(s.week))}</span><span>${'●'.repeat(s.strength||1)}${'○'.repeat(3-(s.strength||1))}</span><span>${s.author==='me'?'Added by you':'Weekly scan'}</span></div>
 <h2>${esc(s.title)}</h2><p>${esc(s.summary)}</p>
