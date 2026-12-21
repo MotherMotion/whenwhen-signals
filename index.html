@@ -449,6 +449,7 @@ th{border-bottom:1px solid var(--ink)!important}
 .gtag{color:#c0306f!important;font-weight:700}.lab .gp,.gp{color:#c0306f;font-weight:800}
 .dom.goodf[aria-pressed=true]{border-color:#c0306f!important;color:#c0306f!important;background:color-mix(in srgb,#c0306f 10%,transparent)!important}
 #radar .rl{paint-order:stroke;stroke:var(--paper,var(--bg));stroke-width:5px;stroke-linejoin:round;letter-spacing:.06em}
+.btn.sugg{display:inline-flex;align-items:center;padding:8px 14px;border:1px solid var(--red);color:var(--red)!important;text-decoration:none;font-family:"IBM Plex Mono",monospace;text-transform:uppercase;font-size:13px;letter-spacing:.04em}.btn.sugg:hover{background:var(--red);color:var(--paper)!important}
 </style>
 <script>
 {
@@ -541,16 +542,17 @@ function detail(){
 <li>Bigger dots are stronger signals, and red dots are the strongest. Pink dots are good news. Lines show how signals connect.</li>
 <li>Open a dot for the care lens: who carries the cost, who does the caring, and what it means for your organisation and your household. Sources are listed under each signal.</li>
 <li>Add your own signals with <b>Add a signal</b>. They appear with a red ring and are saved only in your browser, so nobody else can see them.</li>
+<li>Think others should see yours? Open it and press <b>Suggest to WhenWhen</b>. Each suggestion is checked against credible sources, and the ones that hold up join the shared map, marked <i>Suggested by the network</i>.</li>
 <li>A fresh scan lands every Monday, researched with Claude and curated by WhenWhen.</li></ul>`;return}
   const L=linksOf(s);
-  $('detail').innerHTML=`<div class="meta"><span class="${esc(s.domain)}"><b>${esc(D[s.domain]||s.domain)}</b></span>${s.tone==='good'?'<span class="gtag">+ Good news</span>':''}<span>${esc(S[s.scale]||s.scale)}</span><span>${esc(wkLabel(s.week))}</span><span>${'●'.repeat(s.strength||1)}${'○'.repeat(3-(s.strength||1))}</span><span>${s.author==='me'?'Added by you':'Weekly scan'}</span></div>
+  $('detail').innerHTML=`<div class="meta"><span class="${esc(s.domain)}"><b>${esc(D[s.domain]||s.domain)}</b></span>${s.tone==='good'?'<span class="gtag">+ Good news</span>':''}<span>${esc(S[s.scale]||s.scale)}</span><span>${esc(wkLabel(s.week))}</span><span>${'●'.repeat(s.strength||1)}${'○'.repeat(3-(s.strength||1))}</span><span>${s.author==='me'?'Added by you':s.author==='network'?'Suggested by the network':'Weekly scan'}</span></div>
 <h2>${esc(s.title)}</h2><p>${esc(s.summary)}</p>
 ${s.care?`<div class="blk care"><h3>Care lens</h3><p>${esc(s.care)}</p></div>`:''}
 ${s.work?`<div class="blk"><h3>For organisations</h3><p>${esc(s.work)}</p></div>`:''}
 ${s.home?`<div class="blk"><h3>For households</h3><p>${esc(s.home)}</p></div>`:''}
 ${L.length?`<div class="blk"><h3>Connected to</h3><div class="chips">${L.map(id=>{const o=byId(id);return `<button class="chip ${esc(o.domain)}" data-go="${esc(id)}"><i></i><span style="color:var(--ink)">${esc(o.short||o.title)}</span></button>`}).join('')}</div></div>`:''}
 ${(s.sources||[]).length?`<div class="blk"><h3>Sources</h3><ul class="src">${s.sources.map(x=>okUrl(x.url)?`<li><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title||x.url)}</a></li>`:`<li>${esc(x.title||'')}</li>`).join('')}</ul></div>`:''}
-${(isMine(s.id)||canEdit)?`<div class="blk" style="display:flex;gap:8px;flex-wrap:wrap"><button id="edit">Edit</button><button class="danger" id="del">${delArm?'Tap again to delete':'Delete'}</button></div>`:''}`;
+${(isMine(s.id)||canEdit)?`<div class="blk" style="display:flex;gap:8px;flex-wrap:wrap"><button id="edit">Edit</button>${isMine(s.id)?`<a class="btn sugg" href="${esc(suggestMail(s))}">Suggest to WhenWhen</a>`:''}<button class="danger" id="del">${delArm?'Tap again to delete':'Delete'}</button></div>`:''}`;
 }
 $('detail').addEventListener('click',async e=>{const g=e.target.closest('[data-go]');if(g){select(g.dataset.go);return}
   if(e.target.id==='edit'){openForm(byId(sel));return}
@@ -762,6 +764,9 @@ const local={doc:p=>{const [c,id]=p.split('/');const arr=()=>mine[c]||(mine[c]=[
   update:async d=>{const a=arr();const i=a.findIndex(x=>x.id===id);if(i<0)throw new Error('Not found');a[i]={...a[i],...d};saveMine()},
   delete:async()=>{mine[c]=arr().filter(x=>x.id!==id);saveMine()}}}};
 const isMine=id=>/^my-/.test(String(id||''));
+const suggestMail=s=>{const cut=(t,n)=>String(t||'').slice(0,n);const src=(s.sources||[]).map(x=>(x.title||'')+' '+(x.url||'')).join('\n');
+const body=`Hi Jenny,\n\nI'd like to suggest this signal for WhenWhen Signals 2027.\n\nTitle: ${cut(s.title,200)}\nDomain: ${D[s.domain]||s.domain}\nWhere: ${S[s.scale]||s.scale}\nStrength: ${s.strength||1} of 3\n\nWhat's happening:\n${cut(s.summary,700)}\n\nCare lens:\n${cut(s.care,300)}\n\nSources:\n${cut(src,500)}\n\nMy name / organisation:\n`;
+return 'mailto:jenny@whenwhen.agency?subject='+encodeURIComponent('Signal suggestion: '+cut(s.title,80))+'&body='+encodeURIComponent(body)};
 const ST=p=>(/^[a-z]+\/my-/.test(p))?local.doc(p):(false?null:{set:async()=>{throw new Error('Sign in to claude.ai')},update:async()=>{throw new Error('Sign in to claude.ai')},delete:async()=>{throw new Error('Sign in to claude.ai')}});
 /* six-month flow: animated lines */
 let fMs=null,flowO=null,fScen='base',fSel=null,fCur=null,fAnim=0,fLoop=0,fRO=null,fKey='';
