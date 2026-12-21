@@ -52,7 +52,7 @@ button.pri{background:var(--acc);border-color:var(--acc);color:light-dark(#fff,#
 <img id="heroImg" alt="" hidden>
 <div class="hin">
 <div class="hm"><span>WhenWhen Signals 2027 / Weekly horizon scan / Europe → World</span><span id="hDate">—</span></div>
-<div class="hc"><h1 class="hbig"><span>Week</span><span id="hWk">—</span></h1><p class="hline" id="hHead"></p></div>
+<div class="hc"><h1 class="hbig"><span>Week</span><span id="hWk">—</span></h1><p class="hline" id="hHead"></p><div class="hcult" id="hCult" hidden></div></div>
 <div class="hb"><span class="hm"><span id="hCount">Loading</span></span><div class="grp"><a href="#mapbox">Read the map ↓</a><button id="photoBtn" hidden>Change photo</button><button id="photoReset" hidden>Default photo</button><input type="file" id="photoIn" accept="image/*" hidden></div></div>
 </div>
 </section>
@@ -451,6 +451,7 @@ th{border-bottom:1px solid var(--ink)!important}
 #radar .rl{paint-order:stroke;stroke:var(--paper,var(--bg));stroke-width:5px;stroke-linejoin:round;letter-spacing:.06em}
 .btn.sugg{display:inline-flex;align-items:center;padding:8px 14px;border:1px solid var(--red);color:var(--red)!important;text-decoration:none;font-family:"IBM Plex Mono",monospace;text-transform:uppercase;font-size:13px;letter-spacing:.04em}.btn.sugg:hover{background:var(--red);color:var(--paper)!important}
 .fwrap{position:relative}#flowsvg .mshit{fill:transparent;cursor:pointer}.mtip{position:absolute;transform:translateY(-100%);background:var(--paper,var(--bg));border:1px solid var(--red);color:var(--ink);padding:6px 9px;font-size:13px;line-height:1.35;max-width:260px;pointer-events:none;z-index:5}.mtip b{display:block;color:var(--red);font:500 11px "IBM Plex Mono",monospace;text-transform:uppercase;letter-spacing:.05em}
+.hcult{margin:26px auto 0;max-width:640px;text-align:center;position:relative;z-index:3}.hcult .ck{display:block;font:500 12px "IBM Plex Mono",monospace;text-transform:uppercase;letter-spacing:.06em;color:var(--red)}.hcult p{margin:4px 0 0;font-size:17px;line-height:1.45;color:var(--ink)!important;opacity:1!important;text-transform:none!important;font-family:"Inter Tight",Inter,Arial,sans-serif!important;font-weight:400!important;letter-spacing:0!important}.hcult a{color:inherit;text-decoration:underline;text-underline-offset:3px}.hcult[hidden]{display:none}
 </style>
 <script>
 {
@@ -722,6 +723,7 @@ function hero(){
   const d=new Date();$('hDate').textContent=d.getDate()+' '+MONU[d.getMonth()]+' '+d.getFullYear();
   const rs=readings.filter(r=>r.week===w).sort((a,b)=>(b.created||0)-(a.created||0));
   $('hHead').textContent=(rs[0]&&rs[0].headline)||'';
+  {const c=rs[0]&&rs[0].culture,el=$('hCult');if(c&&c.title){const u=/^https:\/\//.test(c.url||'')?c.url:'';const t=`<i>${esc(c.title)}</i>${c.creator?' by '+esc(c.creator):''}${c.year?' ('+esc(c.year)+')':''}`;el.innerHTML=`<span class="ck">This week's inspiration${c.type?' · '+esc(c.type):''}</span><p>${u?`<a href="${esc(u)}" target="_blank" rel="noopener">${t}</a>`:t}${c.why?' — '+esc(c.why):''}</p>`;el.hidden=false}else{el.hidden=true}}
   const cnt=signals.filter(s=>s.week===w).length;const pc=(rs[0]&&rs[0].patterns||[]).length;
   $('hCount').textContent=gotData?`${cnt} signals / ${pc} patterns / ${wilds.length} wildcards`:'Loading';
   const img=$('heroImg');const url=heroSet&&heroSet.assetId?'/_blob/'+heroSet.assetId:'';
