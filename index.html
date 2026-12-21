@@ -333,6 +333,7 @@ td .d{display:inline-block;width:9px;height:9px;border-radius:50%;background:cur
 <div class="two">
 <label class="f">Domain <select id="f-domain"></select></label>
 <label class="f">Where <select id="f-scale"></select></label>
+<label class="f">Kind <select id="f-tone"><option value="">Signal</option><option value="good">Good news</option></select></label>
 <label class="f">Strength <select id="f-strength"><option value="1">Weak signal</option><option value="2" selected>Clear signal</option><option value="3">Strong / urgent</option></select></label>
 </div>
 <label class="f">Care lens: who carries the cost, who cares? <textarea id="f-care" maxlength="600" placeholder="Leave empty and Claude will suggest one"></textarea></label>
@@ -444,6 +445,9 @@ th{border-bottom:1px solid var(--ink)!important}
 .pat[aria-pressed=true]{background:var(--paper)!important;color:var(--ink)!important;box-shadow:inset 0 0 0 2px var(--red)!important}.pat[aria-pressed=true] *{color:inherit!important}.pat[aria-pressed=true] .c{color:var(--red)!important}
 .ftabs button[aria-pressed=true],.ftabs button.h[aria-pressed=true]{background:transparent!important;color:var(--ink)!important;border-color:var(--ink)!important;box-shadow:inset 0 -3px 0 var(--red)}
 .hc{padding:clamp(36px,7vw,88px) 0!important}
+#radar .nd.good{stroke:#12805c!important;stroke-width:4!important;stroke-dasharray:none!important}
+.gtag{color:#12805c!important;font-weight:700}.lab .gp,.gp{color:#12805c;font-weight:800}
+.dom.goodf[aria-pressed=true]{border-color:#12805c!important;color:#12805c!important;background:color-mix(in srgb,#12805c 10%,transparent)!important}
 </style>
 <script>
 {
@@ -471,15 +475,16 @@ const weeks=()=>[...new Set(signals.map(s=>s.week).filter(Boolean))].sort().reve
 const latest=()=>weeks()[0]||'';
 
 /* controls */
-$('doms').innerHTML=DK.map(k=>`<button class="dom" data-k="${k}" aria-pressed="true"><i class="${k}" style="background:currentColor"></i>${D[k]}</button>`).join('');
-$('doms').addEventListener('click',e=>{const b=e.target.closest('.dom');if(!b)return;const k=b.dataset.k;off.has(k)?off.delete(k):off.add(k);b.setAttribute('aria-pressed',!off.has(k));render()});
+let goodOnly=false;
+$('doms').innerHTML=DK.map(k=>`<button class="dom" data-k="${k}" aria-pressed="true"><i class="${k}" style="background:currentColor"></i>${D[k]}</button>`).join('')+`<button class="dom goodf" data-good="1" aria-pressed="false"><span class="gp">+</span> Good news only</button>`;
+$('doms').addEventListener('click',e=>{const b=e.target.closest('.dom');if(!b)return;if(b.dataset.good){goodOnly=!goodOnly;b.setAttribute('aria-pressed',goodOnly);sel=null;render();return}const k=b.dataset.k;off.has(k)?off.delete(k):off.add(k);b.setAttribute('aria-pressed',!off.has(k));render()});
 $('q').addEventListener('input',e=>{q=e.target.value.trim().toLowerCase();render()});
 $('week').addEventListener('change',e=>{picked=true;week=e.target.value;sel=null;hi=null;render()});
 $('f-domain').innerHTML=DK.map(k=>`<option value="${k}">${D[k]}</option>`).join('');
 $('f-scale').innerHTML=SK.map(k=>`<option value="${k}">${S[k]}</option>`).join('');
 
 function visible(){
-  return signals.filter(s=>(week==='all'||s.week===week)&&!off.has(s.domain)&&(!q||[s.title,s.summary,s.care,s.short].join(' ').toLowerCase().includes(q)));
+  return signals.filter(s=>(week==='all'||s.week===week)&&!off.has(s.domain)&&(!goodOnly||s.tone==='good')&&(!q||[s.title,s.summary,s.care,s.short].join(' ').toLowerCase().includes(q)));
 }
 function linksOf(s){const set=new Set(s.links||[]);for(const o of signals)if((o.links||[]).includes(s.id))set.add(o.id);set.delete(s.id);return [...set].filter(byId)}
 
@@ -513,13 +518,13 @@ function draw(list){
   for(const s of list){const [x,y]=pos[s.id];const r=7+3*(s.strength||1);
     const dim=(near&&!near.has(s.id))||(hi&&!hi.has(s.id));
     const old=week==='all'&&s.week!==lat;
-    h+=`<circle tabindex="0" role="button" aria-label="${esc(s.title)}" data-id="${esc(s.id)}" class="nd ${s.domain} s${s.strength||1}${s.author==='me'?' me':''}${s.id===sel?' sel':''}${dim?' dim':''}${old&&!dim?' old':''}" cx="${x}" cy="${y}" r="${r}"/>`}
+    h+=`<circle tabindex="0" role="button" aria-label="${esc(s.title)}" data-id="${esc(s.id)}" class="nd ${s.domain} s${s.strength||1}${s.author==='me'?' me':''}${s.tone==='good'?' good':''}${s.id===sel?' sel':''}${dim?' dim':''}${old&&!dim?' old':''}" cx="${x}" cy="${y}" r="${r}"/>`}
   $('radar').innerHTML=h;
   const show=list.filter(s=>s.id===sel||s.id===hov||(!sel&&!hi&&innerWidth>600&&(s.strength||1)>=3)||(hi&&hi.has(s.id))||(near&&near.has(s.id)));
   {const bw=$('mapbox').clientWidth||600,sc=bw/1120,placed=[];show.sort((a,b)=>(b.id===sel||b.id===hov)-(a.id===sel||a.id===hov)||(b.strength||1)-(a.strength||1));
    const keep=[];for(const s of show){const [x,y]=pos[s.id];const px=(x+110)*sc,py=y*sc;const w=Math.min(150,String(s.short||s.title).length*8)+14,hh=34;const left=x>C+(innerWidth>600?150:60);const r={x0:left?px-w-10:px+10,x1:left?px-10:px+w+10,y0:py-hh/2,y1:py+hh/2};
      if(s.id!==sel&&s.id!==hov&&placed.some(q=>r.x0<q.x1&&r.x1>q.x0&&r.y0<q.y1&&r.y1>q.y0))continue;placed.push(r);keep.push(s)}show.length=0;show.push(...keep)}
-  $('labs').innerHTML=show.map(s=>{const [x,y]=pos[s.id];return `<div class="lab${x>C+(innerWidth>600?150:60)?' l':''}${s.id===sel||(hi&&hi.has(s.id))?' on':''}" style="left:${(x+110)/11.2}%;top:${y/9}%">${esc(s.short||s.title)}</div>`}).join('');
+  $('labs').innerHTML=show.map(s=>{const [x,y]=pos[s.id];return `<div class="lab${x>C+(innerWidth>600?150:60)?' l':''}${s.id===sel||(hi&&hi.has(s.id))?' on':''}" style="left:${(x+110)/11.2}%;top:${y/9}%">${s.tone==='good'?'<span class="gp">+ </span>':''}${esc(s.short||s.title)}</div>`}).join('');
 }
 $('radar').addEventListener('click',e=>{const n=e.target.closest('.nd');if(n){select(n.dataset.id)}else{sel=null;hi=null;render()}});
 $('radar').addEventListener('keydown',e=>{const n=e.target.closest('.nd');if(n&&(e.key==='Enter'||e.key===' ')){e.preventDefault();select(n.dataset.id)}});
@@ -537,7 +542,7 @@ function detail(){
 <li>Open a dot for the care lens: who carries the cost, who does the caring, and what it means for organisations and households.</li>
 <li>Every Monday a fresh scan lands here, with a new reading of the patterns and an updated six-month outlook.</li></ul>`;return}
   const L=linksOf(s);
-  $('detail').innerHTML=`<div class="meta"><span class="${esc(s.domain)}"><b>${esc(D[s.domain]||s.domain)}</b></span><span>${esc(S[s.scale]||s.scale)}</span><span>${esc(wkLabel(s.week))}</span><span>${'●'.repeat(s.strength||1)}${'○'.repeat(3-(s.strength||1))}</span><span>${s.author==='me'?'Added by you':'Weekly scan'}</span></div>
+  $('detail').innerHTML=`<div class="meta"><span class="${esc(s.domain)}"><b>${esc(D[s.domain]||s.domain)}</b></span>${s.tone==='good'?'<span class="gtag">+ Good news</span>':''}<span>${esc(S[s.scale]||s.scale)}</span><span>${esc(wkLabel(s.week))}</span><span>${'●'.repeat(s.strength||1)}${'○'.repeat(3-(s.strength||1))}</span><span>${s.author==='me'?'Added by you':'Weekly scan'}</span></div>
 <h2>${esc(s.title)}</h2><p>${esc(s.summary)}</p>
 ${s.care?`<div class="blk care"><h3>Care lens</h3><p>${esc(s.care)}</p></div>`:''}
 ${s.work?`<div class="blk"><h3>For organisations</h3><p>${esc(s.work)}</p></div>`:''}
@@ -552,7 +557,7 @@ $('detail').addEventListener('click',async e=>{const g=e.target.closest('[data-g
 
 function table(list){
   $('listh').textContent=(week==='all'?'All signals':'Signals, '+wkLabel(week).toLowerCase())+' ('+list.length+')';
-  $('tbody').innerHTML=list.slice().sort((a,b)=>DK.indexOf(a.domain)-DK.indexOf(b.domain)||SK.indexOf(a.scale)-SK.indexOf(b.scale)).map(s=>`<tr data-id="${esc(s.id)}" tabindex="0"><td><b>${esc(s.title)}</b></td><td class="${esc(s.domain)}"><span class="d"></span><span style="color:var(--ink)">${esc(D[s.domain]||'')}</span></td><td>${esc(S[s.scale]||'')}</td><td>${esc(s.care||'')}</td></tr>`).join('');
+  $('tbody').innerHTML=list.slice().sort((a,b)=>DK.indexOf(a.domain)-DK.indexOf(b.domain)||SK.indexOf(a.scale)-SK.indexOf(b.scale)).map(s=>`<tr data-id="${esc(s.id)}" tabindex="0"><td>${s.tone==='good'?'<span class="gp">+ </span>':''}<b>${esc(s.title)}</b></td><td class="${esc(s.domain)}"><span class="d"></span><span style="color:var(--ink)">${esc(D[s.domain]||'')}</span></td><td>${esc(S[s.scale]||'')}</td><td>${esc(s.care||'')}</td></tr>`).join('');
 }
 $('tbody').addEventListener('click',e=>{const r=e.target.closest('tr');if(r){select(r.dataset.id);window.scrollTo({top:$('mapbox').offsetTop-10,behavior:'smooth'})}});
 $('tbody').addEventListener('keydown',e=>{const r=e.target.closest('tr');if(r&&e.key==='Enter')select(r.dataset.id)});
@@ -850,7 +855,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&!modal.hidden)modal.hidden=t
 function openForm(s){
   
   editId=s?s.id:null;$('mh').textContent=s?'Edit signal':'Add a signal';$('save').textContent=s?'Save changes':'Save to map';
-  if(s){$('f-title').value=s.title||'';$('f-summary').value=s.summary||'';$('f-domain').value=s.domain||'geo';$('f-scale').value=s.scale||'world';$('f-strength').value=String(s.strength||1);$('f-care').value=s.care||'';$('f-work').value=s.work||'';$('f-home').value=s.home||'';$('f-sources').value=(s.sources||[]).map(x=>(x.title||'')+' | '+(x.url||'')).join('\n')}
+  if(s){$('f-title').value=s.title||'';$('f-summary').value=s.summary||'';$('f-domain').value=s.domain||'geo';$('f-scale').value=s.scale||'world';$('f-strength').value=String(s.strength||1);$('f-tone').value=s.tone||'';$('f-care').value=s.care||'';$('f-work').value=s.work||'';$('f-home').value=s.home||'';$('f-sources').value=(s.sources||[]).map(x=>(x.title||'')+' | '+(x.url||'')).join('\n')}
   else $('form').reset();
   $('fnote').hidden=!!s;$('ferr').textContent='';modal.hidden=false;$('f-title').focus();
 }
@@ -858,7 +863,7 @@ const parseSrc=t=>t.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{const i
 $('form').addEventListener('submit',async e=>{
   e.preventDefault();const v=i=>$(i).value.trim();if(!v('f-title'))return;
   $('save').disabled=true;$('ferr').textContent='';
-  const fields={title:v('f-title'),summary:v('f-summary'),domain:v('f-domain'),scale:v('f-scale'),strength:+v('f-strength'),care:v('f-care'),work:v('f-work'),home:v('f-home'),sources:parseSrc($('f-sources').value)};
+  const fields={title:v('f-title'),summary:v('f-summary'),domain:v('f-domain'),scale:v('f-scale'),strength:+v('f-strength'),tone:v('f-tone'),care:v('f-care'),work:v('f-work'),home:v('f-home'),sources:parseSrc($('f-sources').value)};
   if(editId){try{const old=byId(editId);await ST('signals/'+editId).update({...fields,short:old&&old.title===fields.title?(old.short||fields.title.slice(0,40)):fields.title.slice(0,40),edited:today()});modal.hidden=true;select(editId)}catch(err){$('ferr').textContent='Could not save: '+(err.message||err)}$('save').disabled=false;editId=null;return}
   const id='my-'+Date.now().toString(36);
   const data={...fields,short:v('f-title').slice(0,40),links:[],author:'me',week:isoWeek(new Date()),date:today(),created:Date.now()};
