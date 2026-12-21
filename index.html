@@ -16,6 +16,7 @@ button.pri{background:var(--acc);border-color:var(--acc);color:light-dark(#fff,#
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .wrap{max-width:1240px;margin:0 auto;padding:0 20px}a{color:var(--acc)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.tsrc{grid-column:1/-1;margin-top:10px}.tsrc ol{margin:4px 0 0;padding-left:20px;font-size:13px;line-height:1.45;color:var(--mute)}.tsrc li{margin:3px 0}.tsrc .cl{color:var(--ink)}.tsrc .cl:after{content:' —'}.tsrc a{color:inherit;text-decoration:underline;text-underline-offset:2px;word-break:break-word}
 </style></head><body class="ro">
 
 <style>
@@ -463,6 +464,9 @@ const wkLabel=w=>w==='all'?'All weeks':'Week '+(+String(w).split('W')[1]||w)+', 
 const ang=(k,f)=>(-90+72*DK.indexOf(k)+72*f)*Math.PI/180;
 const pt=(a,r)=>[C+r*Math.cos(a),C+r*Math.sin(a)];
 const byId=id=>signals.find(s=>s.id===id);
+const safeU=u=>/^https?:\/\//i.test(String(u||''))?String(u):'';
+const trSrc=t=>{const o=[],seen=new Set,add=(x,claim)=>{const u=safeU(x&&x.url);if(!u||seen.has(u))return;seen.add(u);o.push({title:x.title||u,url:u,claim:x.claim||claim||''})};(t.sources||[]).forEach(x=>add(x));(t.signals||[]).forEach(id=>{const s=byId(id);if(s)(s.sources||[]).forEach(x=>add(x,s.short||s.title))});return o};
+const srcList=t=>{const a=trSrc(t);return a.length?`<div class="tsrc"><span class="lab2">Sources</span><ol>${a.map(x=>`<li>${x.claim?`<span class="cl">${esc(x.claim)}</span> `:''}<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title)}</a></li>`).join('')}</ol></div>`:''};
 const weeks=()=>[...new Set(signals.map(s=>s.week).filter(Boolean))].sort().reverse();
 const latest=()=>weeks()[0]||'';
 
@@ -606,7 +610,7 @@ function outlook(){
 <h3 class="sec">Three ways the half-year could go</h3>
 <div class="scen">${(o.scenarios||[]).map(s=>`<div class="sc ${esc(s.kind)}"><span class="lk2">${esc(s.likelihood)}</span><h4>${esc(s.name)}</h4><p>${esc(s.story)}</p>${s.care?`<p class="c">${esc(s.care)}</p>`:''}${(s.signs||[]).length?`<span class="lk2">You are in this one if…</span>${ul(s.signs)}`:''}</div>`).join('')}</div>
 <h3 class="sec">Trajectories to June</h3>
-${(o.trajectories||[]).map(t=>`<div class="tr"><div><span class="dm ${esc(t.domain)}">${esc(D[t.domain]||'')}</span><h4>${esc(t.title)}</h4>${conf(t.confidence)}<p class="now" style="margin-top:8px">Now: ${esc(t.now)}</p></div><div><span class="lab2">By June</span><p>${esc(t.june)}</p>${t.care?`<p class="c">${esc(t.care)}</p>`:''}${chips(t.signals)}</div><div><span class="lab2">Watch for</span>${ul(t.signposts)}</div></div>`).join('')}
+${(o.trajectories||[]).map(t=>`<div class="tr"><div><span class="dm ${esc(t.domain)}">${esc(D[t.domain]||'')}</span><h4>${esc(t.title)}</h4>${conf(t.confidence)}<p class="now" style="margin-top:8px">Now: ${esc(t.now)}</p></div><div><span class="lab2">By June</span><p>${esc(t.june)}</p>${t.care?`<p class="c">${esc(t.care)}</p>`:''}${chips(t.signals)}</div><div><span class="lab2">Watch for</span>${ul(t.signposts)}</div>${srcList(t)}</div>`).join('')}
 <div class="prep"><div><h3>Organisations: prepare by ${esc((o.horizon||'June').split(' ')[0])}</h3>${ul(o.prepareWork)}</div><div><h3>Households: prepare by ${esc((o.horizon||'June').split(' ')[0])}</h3>${ul(o.prepareHome)}</div></div>
 <p class="rmeta">Outlook as of ${esc(o.date||'')} · ${o.author==='scan'?'from the weekly scan':'updated on demand'}</p>
 ${(o.wildcards||[]).length?`<h3 class="sec">Wildcards: unlikely, high impact</h3><div class="wild">${o.wildcards.map(w=>`<div><b>${esc(w.title)}</b>${esc(w.note)}</div>`).join('')}</div>`:''}`;
@@ -621,7 +625,7 @@ $('outlook').addEventListener('click',async e=>{
   const horizon=(()=>{const d=new Date();d.setMonth(d.getMonth()+6);return MON[d.getMonth()]+' '+d.getFullYear()})();
   const prompt=`You are a strategic foresight analyst with a feminist, care-centred lens. Project the signals below six months ahead, to ${horizon}, for readers across Europe, with a focus on France and the Nordics: people who run organisations and households. Today is ${today()}.
 Method: signals -> trajectories -> three scenarios (most likely, harder, better) -> signposts -> no-regret actions. Be calm, concrete and honest about uncertainty; never invent facts, numbers or dates. For milestones, keep the dated items from the previous outlook that are still in the future and add new ones only if a signal states the date.
-Return JSON only: {"horizon":"${horizon}","headline":"under 12 words","summary":"2-3 sentences","milestones":[{"date":"YYYY-MM-DD or YYYY-MM","dateNote":"optional e.g. 'by'","label":"...","why":"why it matters for her"}],"scenarios":[{"kind":"base|harder|better","name":"2-4 words","likelihood":"Most likely|Plausible|Possible","story":"3-4 sentences","care":"1 sentence","signs":["2-3 early signs"]}],"trajectories":[{"title":"under 6 words","domain":"geo|env|tech|eco|soc","now":"1 sentence","june":"2 sentences","confidence":"low|medium|high","care":"1 sentence","signposts":["2-3"],"signals":["ids"],"curve":{"base":[7 numbers 0-100],"harder":[7],"better":[7]}}],"curveMonths":["YYYY-MM" x7 from this month to the horizon],"wildcards":[{"title":"...","note":"1 sentence"}],"prepareWork":["4-5"],"prepareHome":["4-5"]}
+Return JSON only: {"horizon":"${horizon}","headline":"under 12 words","summary":"2-3 sentences","milestones":[{"date":"YYYY-MM-DD or YYYY-MM","dateNote":"optional e.g. 'by'","label":"...","why":"why it matters for her"}],"scenarios":[{"kind":"base|harder|better","name":"2-4 words","likelihood":"Most likely|Plausible|Possible","story":"3-4 sentences","care":"1 sentence","signs":["2-3 early signs"]}],"trajectories":[{"title":"under 6 words","domain":"geo|env|tech|eco|soc","now":"1 sentence","june":"2 sentences","confidence":"low|medium|high","care":"1 sentence","signposts":["2-3"],"signals":["ids"],"sources":[{"claim":"short claim from now/june","title":"source name","url":"https://..."}],"curve":{"base":[7 numbers 0-100],"harder":[7],"better":[7]}}],"curveMonths":["YYYY-MM" x7 from this month to the horizon],"wildcards":[{"title":"...","note":"1 sentence"}],"prepareWork":["4-5"],"prepareHome":["4-5"]}
 Give 5-7 trajectories, exactly 3 scenarios, 3-5 wildcards. Each curve is your judgement of how much pressure that trend puts on everyday life and work, month by month (0 = none, 100 = severe), one curve per scenario; make the curves consistent with the scenario stories, so lines cross where one issue overtakes another. Signal ids only from the list.
 PREVIOUS OUTLOOK: ${JSON.stringify({milestones:prev.milestones||[],headline:prev.headline||''})}
 SIGNALS: ${JSON.stringify(pool)}`;
@@ -809,7 +813,7 @@ function flowDraw(full){
   g.svg.innerHTML=s;
   const mo=fMs!=null?(flowO.milestones||[])[fMs]:null;
   const t=fSel!=null?all[fSel]:null;
-  $('fcap').innerHTML=mo?`<div><span class="lab2" style="color:var(--red)">${esc(dLab(mo))}</span><b style="display:block">${esc(mo.label)}</b><p>${esc(mo.why||'')}</p></div><div></div>`:t?`<div><b>${esc(t.title)}</b><p>${esc(t.june)}</p>${t.care?`<p class="c">${esc(t.care)}</p>`:''}</div><div>${(t.signals||[]).filter(byId).length?`<button data-fsig="${fSel}">Show signals on map</button>`:''}</div>`:`<div><b>${esc({base:'Most likely',harder:'Harder',better:'Better'}[fScen])}</b><p>${esc(((flowO.scenarios||[]).find(x=>x.kind===fScen)||{}).story||'')}</p></div><div></div>`;
+  $('fcap').innerHTML=mo?`<div><span class="lab2" style="color:var(--red)">${esc(dLab(mo))}</span><b style="display:block">${esc(mo.label)}</b><p>${esc(mo.why||'')}</p></div><div></div>`:t?`<div><b>${esc(t.title)}</b><p>${esc(t.june)}</p>${t.care?`<p class="c">${esc(t.care)}</p>`:''}</div><div>${(t.signals||[]).filter(byId).length?`<button data-fsig="${fSel}">Show signals on map</button>`:''}</div>${srcList(t)}`:`<div><b>${esc({base:'Most likely',harder:'Harder',better:'Better'}[fScen])}</b><p>${esc(((flowO.scenarios||[]).find(x=>x.kind===fScen)||{}).story||'')}</p></div><div></div>`;
   if(!g.lab)$('fcap').insertAdjacentHTML('afterbegin',`<div class="chips" style="grid-column:1/-1">${ts.map(t=>{const idx=all.indexOf(t);return `<button class="chip" data-fl="${idx}" style="${fSel===idx?'border-color:var(--red)!important;color:var(--red)!important':''}">${esc(t.title)}</button>`}).join('')}</div>`);
 }
 function pulse(now){
