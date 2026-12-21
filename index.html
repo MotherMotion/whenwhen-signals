@@ -185,7 +185,8 @@ button.pri{background:var(--acc);border-color:var(--acc);color:light-dark(#fff,#
 #flowsvg .fl.dim{opacity:.16}#flowsvg .fl.on{stroke:var(--red)}
 #flowsvg .hit{fill:none;stroke:transparent;stroke-width:18;cursor:pointer}
 #flowsvg .gx{stroke:var(--line)}#flowsvg .ms{stroke:var(--red);stroke-dasharray:2 5;stroke-opacity:.45}#flowsvg .ms.on{stroke-opacity:1;stroke-dasharray:none}
-#flowsvg .msd{fill:var(--red);stroke:var(--paper,var(--bg));stroke-width:2.5;cursor:pointer}#flowsvg .msd:hover,#flowsvg .msd.on{fill:var(--ink)}
+#flowsvg .msd{fill:var(--red);stroke:var(--paper,var(--bg));stroke-width:2.5}
+#flowsvg .msl{fill:var(--red);font-size:12px!important;paint-order:stroke;stroke:var(--paper,var(--bg));stroke-width:4px;stroke-linejoin:round;pointer-events:none}
 #flowsvg text{font:500 12.5px "IBM Plex Mono",monospace;fill:var(--mute);text-transform:uppercase}
 #flowsvg .ll{fill:var(--ink);font-weight:600}#flowsvg .ll.on{fill:var(--red)}#flowsvg .ll.dim{opacity:.25}
 #flowsvg .now{stroke:var(--ink);stroke-width:1.5}
@@ -765,13 +766,12 @@ function flowFrame(){
     el.innerHTML=`<div class="fhead"><h3>How the pressures move</h3><div class="ftabs" role="group" aria-label="Scenario">${[['base','Most likely'],['harder','Harder'],['better','Better']].map(([k,l])=>`<button data-sc="${k}" class="${k==='harder'?'h':''}" aria-pressed="${k===fScen}">${l}</button>`).join('')}</div></div>
 <svg id="flowsvg" role="img" aria-label="Lines showing how each trajectory's pressure changes month by month to the horizon"></svg>
 <div class="fcap" id="fcap"></div>
-<p class="fnote">Height = how much pressure each trend puts on everyday life and work, as assessed in this outlook. It is a judgement, not measured data. Where lines cross, one issue overtakes another. Dashed = low confidence. Red dots = dates on the calendar; tap one to read it.</p>`;
+<p class="fnote">Height = how much pressure each trend puts on everyday life and work, as assessed in this outlook. It is a judgement, not measured data. Where lines cross, one issue overtakes another. Dashed = low confidence. Red lines = dates on the calendar, listed in full below.</p>`;
     fRO&&fRO.disconnect();fRO=new ResizeObserver(()=>flowDraw(1));fRO.observe($('flowsvg'));
   }
   flowAnimate(ts);
 }
 $('outlook').addEventListener('click',e=>{const b=e.target.closest('[data-sc]');if(b){fScen=b.dataset.sc;document.querySelectorAll('[data-sc]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.sc===fScen));flowAnimate();return}
-  const md=e.target.closest('[data-ms]');if(md){fMs=fMs===+md.dataset.ms?null:+md.dataset.ms;fSel=null;flowDraw(1);return}
   const l=e.target.closest('[data-fl]');if(l){fSel=fSel===+l.dataset.fl?null:+l.dataset.fl;fMs=null;flowDraw(1);return}
   const s=e.target.closest('[data-fsig]');if(s){const t=(flowO.trajectories||[])[+s.dataset.fsig];hi=new Set((t.signals||[]).filter(byId));hi.key='f'+s.dataset.fsig;sel=null;week='all';picked=true;render();window.scrollTo({top:$('mapbox').offsetTop-10,behavior:'smooth'})}});
 function target(ts){return ts.map(t=>(t.curve[fScen]||t.curve.base).map(Number))}
@@ -789,13 +789,13 @@ function flowDraw(full){
   const g=flowGeom();if(!g||!fCur||!flowO)return;
   const ts=(flowO.trajectories||[]).filter(t=>t.curve&&t.curve.base);const all=flowO.trajectories||[];
   const mons=flowO.curveMonths||[];const n=fCur[0].length;
-  const X=j=>g.x0+(g.x1-g.x0)*j/(n-1),Y=v=>g.y1-(g.y1-g.y0)*(Math.max(15,Math.min(100,v))-15)/85;
+  const X=j=>g.x0+(g.x1-g.x0)*(j+.5)/n,B=j=>g.x0+(g.x1-g.x0)*j/n,Y=v=>g.y1-(g.y1-g.y0)*(Math.max(15,Math.min(100,v))-15)/85;
   let s='';
-  for(let j=0;j<n;j++){s+=`<line class="gx" x1="${X(j)}" y1="${g.y0}" x2="${X(j)}" y2="${g.y1}"/><text x="${X(j)}" y="${g.y1+20}" text-anchor="${j===0?'start':j===n-1?'end':'middle'}">${esc(g.lab?fmtMon(mons[j]):fmtMon(mons[j]).slice(0,3))}</text>`}
+  for(let j=0;j<=n;j++)s+=`<line class="gx" x1="${B(j)}" y1="${g.y0}" x2="${B(j)}" y2="${g.y1}"/>`;for(let j=0;j<n;j++){s+=`<text x="${X(j)}" y="${g.y1+20}" text-anchor="middle">${esc(g.lab?fmtMon(mons[j]):fmtMon(mons[j]).slice(0,3))}</text>`}
   const mPos=dt=>{const m=/^(\d{4})-(\d{2})(?:-(\d{2}))?/.exec(dt||'');if(!m||!mons.length)return null;const i=mons.indexOf(m[1]+'-'+m[2]);if(i<0)return null;return i+((+m[3]||1)-1)/31};
-  const msd=[];const seenX={};(flowO.milestones||[]).forEach((m,i)=>{const p=mPos(m.date);if(p==null||p>n-1)return;const x=g.x0+(g.x1-g.x0)*p/(n-1);const k=Math.round(x/6);const st=seenX[k]=(seenX[k]||0)+1;s+=`<line class="ms${fMs===i?' on':''}" x1="${x}" y1="${g.y0}" x2="${x}" y2="${g.y1}"/>`;msd.push({i,x,y:g.y1-(st-1)*13,m})});
+  const msd=[];const seenX={};(flowO.milestones||[]).forEach((m,i)=>{const p=mPos(m.date);if(p==null||p>=n)return;const x=g.x0+(g.x1-g.x0)*p/n;const k=Math.round(x/6);const st=seenX[k]=(seenX[k]||0)+1;s+=`<line class="ms${fMs===i?' on':''}" x1="${x}" y1="${g.y0}" x2="${x}" y2="${g.y1}"/>`;msd.push({i,x,y:g.y1-(st-1)*13,m})});
   const today=new Date();const tp=mPos(today.getFullYear()+'-'+String(today.getMonth()+1).padStart(2,'0')+'-'+String(today.getDate()).padStart(2,'0'));
-  if(tp!=null){const x=g.x0+(g.x1-g.x0)*tp/(n-1);s+=`<line class="now" x1="${x}" y1="${g.y0-6}" x2="${x}" y2="${g.y1}"/><text x="${x}" y="${g.y1+38}" text-anchor="middle" style="fill:var(--red)">▲ Now</text>`}
+  if(tp!=null&&tp<n){const x=g.x0+(g.x1-g.x0)*tp/n;s+=`<line class="now" x1="${x}" y1="${g.y0-6}" x2="${x}" y2="${g.y1}"/><text x="${x}" y="${g.y1+38}" text-anchor="middle" style="fill:var(--red)">▲ Now</text>`}
   s+=`<text x="${g.x1}" y="${g.y0-8}" text-anchor="end" style="fill:var(--ink)">↑ More pressure</text>`;
   const labs=[];
   fCur.forEach((a,i)=>{const t=ts[i];const idx=all.indexOf(t);const pts=a.map((v,j)=>[X(j),Y(v)]);const d=smooth(pts);
@@ -804,7 +804,7 @@ function flowDraw(full){
     labs.push({i,idx,y:pts[n-1][1],t,on,dim})});
   if(g.lab){labs.sort((a,b)=>a.y-b.y);for(let k=1;k<labs.length;k++)if(labs[k].y-labs[k-1].y<17)labs[k].y=labs[k-1].y+17;
     labs.forEach(l=>{s+=`<text class="ll${l.on?' on':''}${l.dim?' dim':''}" x="${g.x1+10}" y="${l.y+4}" data-fl="${l.idx}" style="cursor:pointer">${esc(String(l.t.title).slice(0,34))}</text>`})}
-  msd.forEach(d=>{s+=`<circle class="msd${fMs===d.i?' on':''}" cx="${d.x}" cy="${d.y}" r="${fMs===d.i?7.5:5.5}" data-ms="${d.i}" tabindex="0" role="button" aria-label="${esc(d.m.label)}"><title>${esc(fmtD(d.m.date))}: ${esc(d.m.label)}</title></circle>`});
+  let lx=-99;msd.sort((a,b)=>a.x-b.x).forEach(d=>{s+=`<circle class="msd" cx="${d.x}" cy="${g.y1}" r="5"/>`;if(g.lab){const tx=Math.max(d.x-4,lx+15);lx=tx;s+=`<text class="msl" transform="translate(${tx} ${g.y1-12}) rotate(-90)">${esc(String(d.m.label).slice(0,46))}</text>`}});
   s+='<g id="fdots"></g>';
   g.svg.innerHTML=s;
   const mo=fMs!=null?(flowO.milestones||[])[fMs]:null;
