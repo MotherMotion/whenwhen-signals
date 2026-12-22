@@ -1,5 +1,3 @@
-# WhenWhen Signals 2027
+# WhenWhen Signals 2027 (moved)
 
-A weekly map of what is changing in Europe, read through a care lens. A gift from WhenWhen.
-
-`data.json` is refreshed every Monday by the weekly scan. `index.html` is the page.
+The map now lives at https://whenwhen.agency/signals/ (repository MotherMotion/whenwhen-site, folder signals/). This page only forwards visitors there. The weekly scan no longer updates this repository.
